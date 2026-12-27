@@ -271,6 +271,25 @@ body .card .skin .flow .child{white-space:normal}
 body .card .skin .flow img{display:block}
 body .card.art .skin .flow img{object-fit:contain}
 body .card .skin .flow .stat{font-size:12px}
+</style><style>
+body header .global{display:grid;place-items:center;color:var(--text)}
+header .global svg{display:block}
+body header button{white-space:nowrap;flex-shrink:0}
+@media(max-width:460px){header{gap:4px}body header button{min-width:37px;padding:4px;font-size:13px}body header strong{font-size:14px}.logo{flex-shrink:0}}
+body .prefs h3{font-size:14px;margin:22px 0 10px;overflow-wrap:anywhere}
+.prefs small,.prefs p{line-height:1.65;font-size:13px}
+.prefs .export,.prefs .fileOut{display:flex;justify-content:space-between;align-items:center;padding:14px;width:100%;border-radius:12px;text-decoration:none;background:var(--gold);color:#202329;font-weight:600;font-size:14px}
+.prefs #fullOut a{background:var(--panel);box-shadow:inset 0 0 0 1px var(--trim);color:var(--text)}
+.prefs .fonts,.prefs .motion{display:grid;gap:7px;grid-template-columns:1fr 1fr;margin:0 0 8px}
+.prefs .motion{grid-template-columns:1.5fr 1fr 1fr}
+.prefs button{padding:9px;font-size:13px}
+.prefs button[aria-pressed=true]{box-shadow:inset 0 0 0 1.6px var(--gold);background:color-mix(in srgb,var(--gold) 11%,var(--panel))}
+.prefs b{display:block;font-size:19px;margin-top:3px;font-weight:500}
+.previous{position:fixed;left:0;right:0;bottom:0;pointer-events:none;z-index:51;background:var(--bg);overflow:hidden}
+.levelCover{position:fixed;inset:0;display:grid;place-items:center;z-index:53;touch-action:none}
+.levelCover div{background:var(--panel);padding:18px 26px;text-align:center;max-width:85vw;border:1px solid var(--trim);border-radius:var(--radius);box-shadow:0 8px 48px #0004}
+.levelCover strong{display:block;font-size:clamp(20px,4vw,34px);margin-top:5px}
+.levelCover small{letter-spacing:.1em}
 </style><header></header><main></main><footer></footer><div id="notice" hidden></div><dialog></dialog><input type=file accept="image/*" hidden id="upload">
 <script>
 const $=s=>document.querySelector(s),H=$('header'),M=$('main'),F=$('footer'),D=$('dialog'),C=['#b9d5fc','#c9e7d9','#f5d5b6','#d8cef5','#f3cbd8','#f5e6aa'],id=()=> 'n'+Math.random().toString(36).slice(2),esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -358,10 +377,10 @@ if(p)Object.assign(p,{t,c});else{project={id:id(),t,c};projects.unshift(project)
 done()},true)}
 function projectHome(){project=null;expanded=false;front=0;showHome()}
 function roots(){return data.filter(b=>b.pid===project.id&&!b.parent)}
-function showHome(){theme();
+function showHome(){q=null;theme();
 q=null;stack=[];reset();link=null;M.id='home';M.className='';M.style.cssText=''
 let list=project?roots():projects,len=list.length;front=len?(front+len)%len:0
-H.innerHTML=(project?btn('‹','projectHome()'):'<span class="logo"><svg viewBox="0 0 24 24" width="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span>')+'<strong>NEXUS Board</strong>'+btn('テーマ','themes()')+(project?btn('階層','tree()')+btn('⋯','projectForm(project)'):btn('?','help()'))
+H.innerHTML=(project?btn('‹','projectHome()'):'<span class="logo"><svg viewBox="0 0 24 24" width="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span>')+'<strong>NEXUS Board</strong>'+btn('テーマ','themes()')+(project?btn('階層','tree()')+btn('⋯','projectForm(project)'):btn('?','help()'))+globalButton()
 M.innerHTML='<h1>'+esc(project?project.t:'プロジェクト')+'</h1><small class="sub"></small><div id="files"></div><div id="dots"></div>'
 F.innerHTML='<small></small>'+btn('＋',project?'newFile()':'projectForm()','fab')
 decorate();let files=$('#files')
@@ -401,7 +420,7 @@ else{project=list[front];front=0;expanded=false;showHome();return}}
 layout()}}
 let selectedTheme='plain'
 try{selectedTheme=localStorage.getItem('nexus-theme')||'plain'}catch{}
-function theme(){document.body.dataset.theme=project?.theme||selectedTheme}
+function theme(){document.body.dataset.theme=project?.theme||selectedTheme;setType()}
 function themes(){
 sheet(project?'このプロジェクトのテーマ':'標準テーマ')
 for(let [k,t,b,c,f] of [['plain','シンプル　／　夜','#292c33','#ead5b2','sans-serif'],['day','陽だまり　／　昼','linear-gradient(120deg,#fff4d3,#bfe3d3)','#24534b','sans-serif'],['rain','雨音　／　静けさ','linear-gradient(120deg,#25344b,#6786aa)','#edf3ff','serif'],['tech','NEON　／　近未来','repeating-linear-gradient(0deg,#09242a 0 3px,#164047 3px 4px)','#64ffd3','monospace'],['noir','緋色　／　ミステリー','linear-gradient(90deg,#331625,#692533)','#ffd4a8','serif']]){
@@ -435,9 +454,9 @@ function graph(){
 }
 function tree(){
  if(q&&!q.map){q.view=[x,y,z];project.returnBoard=q.id}else delete project.returnBoard
- D.close();reset();stack=[];save();enter(null,false)
+ D.close();reset();stack=[];save();animateLevel(()=>loadBoard(null,false),true)
 }
-function visit(b){stack=parents(b);D.close();enter(b.id,false)}
+function visit(b){let from=q?.map?document.getElementById(b.id)?.getBoundingClientRect():null;stack=parents(b);D.close();animateLevel(()=>loadBoard(b.id,false),false,from)}
 function owned(b){return data.filter(v=>v.pid===b.pid).flatMap(v=>v.n.filter(a=>a.child===b.id).map(a=>[v,a]))}
 function attach(b,n,c){
  if(!n||n.lock||n.child||reaches(c,b)||parents(b).includes(c.id)||b.pid!==c.pid)return toast('この組み合わせでは入れ子にできません')
@@ -478,23 +497,97 @@ function mapMenu(b){
 function mapSettings(){sheet('階層マップ','<p>親の〈 〉から子へ線を引き、入口にするカードを選びます。線の名前はそのカード名です。</p>');action('自動整列',()=>{snap();data.filter(b=>b.pid===project.id).forEach(b=>delete b.xy);finishGraph()});action('プロジェクトに戻る',()=>{D.close();showHome()})}
 function mapAdd(){sheet('階層に追加');action('新しい独立ボード',()=>{sheet('新規ボード','<input id="bn" placeholder="ボード名">'+colors());pick(0);action('作成',()=>{snap();let b=file($('#bn').value||'名称未設定',getColor());b.pid=project.id;data.push(b);finishGraph()},true)});for(let n of q.n)action(n.t+' に子を追加',()=>chooseCard(by(n.id)))}
 function mapEdge(e){let b=by(e.a),n=b.n.find(n=>n.id===e.owner);sheet('入口カード ／ '+n.t);action('子ボードを開く',()=>visit(by(e.b)));if(!n.lock)action('リンクを外す（ボードは保持）',()=>detach(b,n))}
-function dive(i){
-let n=q.n[i],el=$('#'+n.id),r=el.getBoundingClientRect()
-let origin=(r.left+r.width/2)+'px '+(r.top-66+r.height/2)+'px'
-let speed=matchMedia('(prefers-reduced-motion: reduce)').matches?0:300
-let current=q
-M.style.transformOrigin=origin
-M.animate([{transform:'scale(1)',opacity:1},{transform:'scale(2.6)',opacity:0}],{duration:speed,easing:'ease-in'}).onfinish=()=>{
-if(q!==current)return
-M.style.transformOrigin='center';enter(n.child)
-M.animate([{transform:'scale(.42)',opacity:.25},{transform:'scale(1)',opacity:1}],{duration:speed,easing:'ease-out'})}}
-function enter(i,push=true){
+const fontList=[
+ ['theme','テーマに合わせる',''],
+ ['sans','ゴシック','"Hiragino Sans","Yu Gothic","Noto Sans CJK JP",sans-serif'],
+ ['serif','明朝','"Hiragino Mincho ProN","Yu Mincho","Noto Serif CJK JP",serif'],
+ ['round','丸ゴシック','"Hiragino Maru Gothic ProN","Yu Gothic UI",ui-rounded,sans-serif'],
+ ['mono','等幅','"SFMono-Regular",Menlo,Consolas,"Osaka-Mono",monospace'],
+ ['system','システム標準','-apple-system,BlinkMacSystemFont,system-ui,sans-serif']
+]
+let prefs={font:'theme',motion:'deep'}
+try{let p=JSON.parse(localStorage.getItem('nexus-ui-42'));if(p&&fontList.some(v=>v[0]===p.font))prefs=p}catch{}
+function setType(){
+ let value=fontList.find(v=>v[0]===prefs.font)[2]
+ document.body.style.fontFamily=value
+ if(q){document.querySelectorAll('.card').forEach(overflow);lines()}
+}
+function persistUI(){
+ try{localStorage.setItem('nexus-ui-42',JSON.stringify(prefs))}catch{toast('設定はこの画面でのみ有効です')}
+}
+function globalButton(){return '<button class="global" aria-label="全体設定" title="全体設定" onclick="globalPanel()"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h3m6 0h9M3 12h10m6 0h2M3 18h4m6 0h8"/><circle cx="9" cy="6" r="2.6"/><circle cx="16" cy="12" r="2.6"/><circle cx="10" cy="18" r="2.6"/></svg></button>'}
+function globalPanel(){
+ sheet('全体設定','<div class="prefs"><button class="export" onclick="exportMenu()">JSONを書き出す <span>↗</span></button><h3>フォント</h3><div class="fonts"></div><small>全プロジェクト共通。端末にない書体は代替フォントで表示します。</small><h3>階層の切り替え</h3><div class="motion"></div><small>端末の「視差効果を減らす」設定も反映します。</small></div>')
+ for(let [key,label,font] of fontList){
+ let el=document.createElement('button');el.style.fontFamily=font;el.innerHTML='<span>'+label+'</span><b>物語 Aa</b>';el.dataset.font=key;el.onclick=()=>{prefs.font=key;setType();sync()};$('.fonts').append(el)}
+ for(let [key,label] of [['deep','ダイナミック'],['soft','控えめ'],['off','なし']]){
+ let el=document.createElement('button');el.textContent=label;el.dataset.motion=key;el.onclick=()=>{prefs.motion=key;sync()};$('.motion').append(el)}
+ function sync(){D.querySelectorAll('[data-font]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.font===prefs.font));D.querySelectorAll('[data-motion]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.motion===prefs.motion));persistUI()}
+ sync()
+}
+function review(p){
+ let boards=data.filter(b=>b.pid===p.id),lookup=new Map(boards.map(b=>[b.id,b.t]))
+ let ref=i=>i?{id:i,name:lookup.get(i)??null}:null
+ return {format:'NEXUS Board Review',version:'4.2',project:{id:p.id,name:p.t},description:'プロジェクト内の全ボード。接続は from から to の向き。座標は配置であり時系列ではありません。画像・スケッチは有無のみ。',roots:boards.filter(b=>!b.parent).map(b=>ref(b.id)),boards:boards.map(b=>{
+ let who=i=>({id:i,title:b.n.find(n=>n.id===i)?.t??null})
+ return {id:b.id,name:b.t,parent:ref(b.parent),path:[...parents(b).map(i=>lookup.get(i)),b.t],
+ cards:b.n.map(n=>({id:n.id,title:n.t,type:n.kind||'card',position:{x:Math.round(n.x),y:Math.round(n.y)},color:tone(n.c),shape:n.shape||'theme',
+ ...(n.kind==='note'?{text:n.f[0]?.[1]||''}:{fields:n.f.map(([name,value])=>({name,value}))}),
+ attachment:n.img?(n.kind==='art'?'sketch':'image'):null,childBoard:ref(n.child)})),
+ connections:b.e.map(e=>({from:who(e.a),label:e.t,to:who(e.b),color:e.col}))}
+ })}
+}
+function exportMenu(p=project){
+ if(!p){sheet('プロジェクトを選択');for(let item of projects)action(item.t,()=>exportMenu(item));return}
+ let boards=data.filter(b=>b.pid===p.id),cards=boards.flatMap(b=>b.n)
+ sheet('JSONを書き出す','<section class="prefs"><h3>'+esc(p.t)+'</h3><p>'+boards.length+' ボード　'+cards.length+' カード　'+cards.filter(n=>n.img).length+' 画像・スケッチ</p><small>子ボードやメモ、未公開の設定も含みます。共有前に内容を確認してください。</small><h3>チャットで検討</h3><p>カードの本文、項目、親子関係、接続先を名前付きで整理。画像本体は除外します。</p><div id="reviewOut"></div><h3>全データを保管</h3><p>このプロジェクトの画像・スケッチ、配置やサイズを含めます。読み込み機能は未対応です。</p><div id="fullOut"></div></section>')
+ function offer(target,mode,obj){
+ let blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json;charset=utf-8'})
+ let name=(p.t.replace(/[^\p{L}\p{N} _-]/gu,'_').trim().slice(0,65)||'NEXUS')+'_'+mode+'.json'
+ let a=document.createElement('a');a.className='fileOut';a.textContent=(mode==='review'?'検討用':'画像込み')+'を保存　↓ '+(blob.size>1048576?(blob.size/1048576).toFixed(1)+' MB':Math.ceil(blob.size/1024)+' KB')
+ a.href=URL.createObjectURL(blob);a.download=name;target.append(a)
+ D.addEventListener('close',()=>setTimeout(()=>URL.revokeObjectURL(a.href),30000),{once:true})
+ }
+ offer($('#reviewOut'),'review',review(p))
+ offer($('#fullOut'),'full',{format:'NEXUS Board',version:'4.2',project:{...p,returnBoard:undefined},boards})
+}
+function animateLevel(next,back,origin){
+ let mode=prefs.motion
+ if(mode==='off'||window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)return next()
+ let r=M.getBoundingClientRect(),old=document.createElement('div')
+ old.className='previous';old.inert=true;old.setAttribute('aria-hidden','true')
+ let content=M.cloneNode(true);content.style.pointerEvents='none';old.append(content)
+ next()
+ if(back&&origin)origin=document.getElementById(origin)?.getBoundingClientRect()
+ let cx=origin?origin.x+origin.width/2-r.x:r.width/2,cy=origin?origin.y+origin.height/2-r.y:r.height/2
+ let offset='translate('+(r.width/2-cx)+'px,'+(r.height/2-cy)+'px)'
+ let basis=cx+'px '+cy+'px',deep=mode==='deep',duration=deep?850:310
+ old.style.top=r.y+'px';document.body.append(old)
+ let block=document.createElement('div');block.className='levelCover'
+ if(deep){let inner=document.createElement('div');inner.innerHTML='<small>'+esc(project.t)+'　/　'+(q.map?'階層マップ':'第 '+(stack.length+1)+' 階層')+'</small><strong>'+esc(q.t)+'</strong>';block.append(inner)
+ inner.animate([{opacity:0,transform:'translateY(12px)'},{opacity:1,offset:.28,transform:'none'},{opacity:1,offset:.6,transform:'none'},{opacity:0,transform:'translateY(-14px)'}],duration)}
+ document.body.append(block)
+ let expand=offset+' scale(4.8)',shrink='scale(.16)'
+ old.animate([{opacity:1,transform:'none',transformOrigin:back?'center':basis},{opacity:0,transform:deep?(back?shrink:expand):'scale(1.05)',transformOrigin:back?'center':basis}],{duration:duration*.53,fill:'forwards',easing:'cubic-bezier(.55,0,.94,.55)'})
+ let a=M.animate([{opacity:0,transform:deep?(back?expand:shrink):'scale(.97)',transformOrigin:back?basis:'center'},{opacity:1,transform:'none',transformOrigin:back?basis:'center'}],{duration:duration*.62,delay:duration*.38,fill:'backwards',easing:'cubic-bezier(.16,.78,.18,1)'})
+ function clean(){old.remove();block.remove()}
+ a.onfinish=a.oncancel=clean;setTimeout(clean,duration+200)
+}
+function dive(i){enter(q.n[i].child,true,q.n[i].id)}
+function enter(i,push=true,source){
+ if(q&&push&&i){
+ let el=source||q.n.find(a=>a.child===i)?.id
+ return animateLevel(()=>loadBoard(i,push),false,el?document.getElementById(el)?.getBoundingClientRect():null)
+ }
+ loadBoard(i,push,true)
+}
+function loadBoard(i,push,intro=false){
 if(q&&push){q.view=[x,y,z];stack.push(q.id);save()}
 q=i?by(i):graph();link=null;historyList=[];M.id='canvas';M.innerHTML='<div id="world"></div>'
 F.innerHTML='<div class="bar">'+btn('↶','undo()')+btn('−','zoom(.8)')+btn('<span id="pct"></span>','fit()')+btn('＋','zoom(1.25)')+btn('⛶','fit()')+'</div>'+btn('＋','addMenu()','fab')
 render();if(q.view){[x,y,z]=q.view;transform()}else fit()
-M.animate([{opacity:.2,scale:'.9'},{opacity:1,scale:'1'}],{duration:230})}
-function goBack(){if(q.map){project.view=[x,y,z];let b=by(project.returnBoard);delete project.returnBoard;save();return b?visit(b):showHome()}q.view=[x,y,z];save();stack.length?enter(stack.pop(),false):showHome()}
+if(intro&&prefs.motion!=='off'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)M.animate([{opacity:.2,scale:'.9'},{opacity:1,scale:'1'}],{duration:230})}
+function goBack(){if(q.map){project.view=[x,y,z];let b=by(project.returnBoard);delete project.returnBoard;save();return b?visit(b):showHome()}q.view=[x,y,z];save();if(!stack.length)return showHome();let parent=by(stack.pop()),owner=parent.n.find(n=>n.child===q.id);animateLevel(()=>loadBoard(parent.id,false),true,owner?.id)}
 function undo(){if(q.lock)return;if(!historyList.length)return toast('戻せる操作はありません');data=JSON.parse(historyList.pop());q=q.map?graph():by(q.id);done()}
 function transform(){$('#world').style.setProperty?.('--inverse',Math.max(.7,Math.min(1.6,1/z)));$('#world').style.transform='translate('+x+'px,'+y+'px) scale('+z+')';M.style.backgroundPosition=x+'px '+y+'px';M.style.backgroundSize=22*z+'px '+22*z+'px';$('#pct').textContent=Math.round(z*100)+'%'}
 function fit(){if(!q)return;let w=M.clientWidth,h=M.clientHeight-85,l=Math.min(...q.n.map(n=>n.x)),t=Math.min(...q.n.map(n=>n.y))
@@ -517,7 +610,7 @@ function nodeHTML(n,i){
  return '<div class="card '+(n.kind||'')+'" id="'+n.id+'" data-i="'+i+'" style="width:'+cw(n)+'px;--c:'+tone(n.c)+';--fg:'+ink(n.c)+';left:'+n.x+'px;top:'+n.y+'px;outline:'+(link===n?'3px solid #5483e4':'none')+'"><div class="skin" data-s="'+(n.shape||'theme')+'" style="height:'+(n.h?n.h+'px':'auto')+'"><div class="flow">'+content+'</div></div>'+grip(n)+'<button class="port" aria-label="接続" onkeydown="if(event.key===&quot;Enter&quot;)connect('+i+')">‹›</button></div>'
 }
 function render(){decorate();
- H.innerHTML=btn('‹','goBack()')+'<strong><small class="path">'+esc([project.t,...stack.map(i=>by(i)?.t)].join(' › '))+'</small>'+esc(q.t)+'</strong>'+btn(q.map?'整列・操作':'階層',q.map?'mapSettings()':'tree()')+(q.map?'':btn('⋯','settings()'))
+ H.innerHTML=btn('‹','goBack()')+'<strong><small class="path">'+esc([project.t,...stack.map(i=>by(i)?.t)].join(' › '))+'</small>'+esc(q.t)+'</strong>'+btn(q.map?'整列・操作':'階層',q.map?'mapSettings()':'tree()')+(q.map?'':btn('⋯','settings()'))+globalButton()
  $('#world').innerHTML='<div id="edges"></div>'+q.n.map(nodeHTML).join('')
  document.querySelectorAll('.card').forEach(overflow);document.querySelectorAll('.card img').forEach(i=>i.onload=()=>{if(q&&i.isConnected){overflow(i.closest('.card'));lines()}});lines()
 }
@@ -553,7 +646,7 @@ function addMenu(){if(q.map)return mapAdd()
  action('人物カード',()=>edit(-1,false,center('新しい人物',[['性格',''],['経歴',''],['秘密','']])))
  action('画像',()=>photo());action('スケッチ',()=>draw())
 }
-function settings(){if(q.map)return mapSettings();sheet('ボード設定');action('名前・カラーを変更',()=>newFile(null,true));action('テーマ',themes);action('全体表示',()=>{D.close();fit()});action('使い方',help);action('ファイルへ',()=>{D.close();stack=[];goBack()})}
+function settings(){if(q.map)return mapSettings();sheet('ボード設定');action('JSONを書き出す',()=>exportMenu());action('名前・カラーを変更',()=>newFile(null,true));action('テーマ',themes);action('全体表示',()=>{D.close();fit()});action('使い方',help);action('ファイルへ',()=>{D.close();stack=[];goBack()})}
 function lines(){let s='<svg width="1" height="1" style="position:absolute">',labels=''
 q.e.forEach((e,i)=>{let [a,b]=[e.a,e.b].map(v=>q.n.find(n=>n.id===v)),d=a.x+cw(a)/2<b.x+cw(b)/2?1:-1,A=a.x+(d>0?cw(a):0),B=b.x+(d>0?0:cw(b)),u=a.y+$('#'+a.id).offsetHeight/2,v=b.y+$('#'+b.id).offsetHeight/2,k=d*Math.max(42,Math.abs(B-A)/2)
 s+='<path d="M'+[A,u]+' C'+[A+k,u,B-k,v,B,v]+'" stroke="'+e.col+'" fill="none" stroke-width="3"/><path d="M'+[B,v]+'l'+(-10*d)+' -5v10Z" fill="'+e.col+'"/>'
@@ -643,7 +736,7 @@ else if(stroke)mark(pos(e))}
 pad.onpointerup=pad.onpointercancel=e=>{pts.delete(e.pointerId);stroke=null;if(!pts.size)gesture=null}
 pad.onwheel=e=>{e.preventDefault();let [a,b]=pos(e),ns=Math.max(.08,Math.min(6,s*Math.exp(-e.deltaY*.002)));X=a-(a-X)*ns/s;Y=b-(b-Y)*ns/s;s=ns;paint()}
 action('ボードに反映',()=>{if(ready)image(n,'ラフスケッチ',p.toDataURL())},true)}
-function help(){sheet('NEXUS Board V4','<p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
+function help(){sheet('NEXUS Board V4.2','<p>右上のスライダーから全体設定を開き、フォント、演出、JSON書き出しを選べます。</p><p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
 window.onresize=()=>{if(q&&!D.open)fit();else $('#files')?.relayout?.()}
 showHome()
 </script></html>
