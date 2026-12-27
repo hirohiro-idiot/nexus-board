@@ -340,6 +340,11 @@ body .desk{z-index:1}
 body header.filing .projectTheme{display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:520px){body header.filing .projectTheme{display:none}body header.filing .projectTheme+button{margin-left:auto}}
 .file,.file *,header.filing strong,header.filing strong *,#canvas:not(.folio) .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+/* Keep the pin above scrolling content without a visible button plate. */
+body .card .pin{position:absolute;top:2px;right:4px;z-index:3;display:grid;place-items:center;width:44px;height:44px;min-width:44px;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer}
+.card .pin svg{width:23px;height:23px;pointer-events:none;filter:drop-shadow(0 1px 1px #17203350)}
+.card .pin:active svg{transform:scale(.88)}
+body .card.pinned .skin .flow b{padding-right:48px}
 </style><div class="desk" id="desk"><header></header><main></main><footer></footer></div><div id="notice" hidden></div><dialog></dialog><input type=file accept="image/*" hidden id="upload">
 <script>
 const $=s=>document.querySelector(s),H=$('header'),M=$('main'),F=$('footer'),D=$('dialog'),C=['#b9d5fc','#c9e7d9','#f5d5b6','#d8cef5','#f3cbd8','#f5e6aa'],id=()=> 'n'+Math.random().toString(36).slice(2),esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -950,9 +955,16 @@ function zoom(k,a=M.clientWidth/2,b=M.clientHeight/2){let r=Math.min(3,Math.max(
 function colors(){return '<div class="row"><small>カラー</small><input type="color" id="custom" style="width:78px;height:42px;padding:3px"></div><div id="colors">'+C.map((v,i)=>'<button class="sw" onclick="pick('+i+')" style="background:'+v+'"></button>').join('')+'</div>'}
 function pick(c){$('#custom').value=tone(c);Array.from($('#colors').children).forEach((b,i)=>b.style.outline=tone(i)===tone(c)?'2px solid #9a98b5':'none')}
 function getColor(){return $('#custom').value}
+function pinButton(i){
+ return '<button type="button" class="pin" aria-label="固定中のカードのメニュー" onclick="cardMenu('+i+')">'+
+ '<svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
+ '<g transform="rotate(36 14 14)"><path d="M14 15v11" stroke="#28313e" stroke-width="3"/><path d="M14 15v10" stroke="#f5f6fa" stroke-width="1.35"/>'+
+ '<path d="M9 4Q9 2 11 2h6q2 0 2 2v1q0 2-2 2l1 6q4 2 4 5H6q0-3 4-5l1-6Q9 7 9 5Z" fill="#c74d4c" stroke="#fff3e7" stroke-width="1.3"/>'+
+ '<path d="M11 7h6m-7 6h8" stroke="#822937" stroke-width="1.6"/><path d="M11.5 4H16m-4 5-.4 2M9 16h4" stroke="#ffc4ac" stroke-width="1.5"/></g></svg></button>'
+}
 function nodeHTML(n,i){
  let b=by(n.id),simple=['note','title','art'].includes(n.kind),child=by(n.child)
- let menu=btn(n.lock?'固定中':'⋯','cardMenu('+i+')','more')
+ let menu=n.lock?'':btn('⋯','cardMenu('+i+')','more')
  let head='<b><span>'+esc(n.t)+'</span>'+menu+'</b>'
  let body=n.f.map(f=>'<p><small>'+esc(f[0])+'</small><br>'+esc(f[1])+'</p>').join('')
  let content=head+(n.img?'<img draggable="false" src="'+n.img+'">':'')+body
@@ -962,7 +974,7 @@ function nodeHTML(n,i){
  if(q.map)content=head+'<small class="stat">'+b.n.length+' カード　／　'+b.n.filter(a=>a.child).length+' 入口</small>'+btn('開く ↗','visit(by(q.n['+i+'].id))','full')
  if(child)content+=btn('↳ '+esc(child.t)+'　›','dive('+i+')','full child')
  if(!simple&&!q.map&&!n.lock)content+=btn('＋ 項目を追加','edit('+i+',true)','full add')
- return '<div class="card '+(n.kind||'')+'" id="'+n.id+'" data-i="'+i+'" style="width:'+cw(n)+'px;--c:'+tone(n.c)+';--fg:'+ink(n.c)+';left:'+n.x+'px;top:'+n.y+'px;outline:'+(link===n?'3px solid #5483e4':'none')+'"><div class="skin" data-s="'+(n.shape||'theme')+'" style="height:'+(n.h?n.h+'px':'auto')+'"><div class="flow">'+content+'</div></div>'+grip(n)+'<button class="port" aria-label="接続" onkeydown="if(event.key===&quot;Enter&quot;)connect('+i+')">‹›</button></div>'
+ return '<div class="card '+(n.kind||'')+(n.lock?' pinned':'')+'" id="'+n.id+'" data-i="'+i+'" style="width:'+cw(n)+'px;--c:'+tone(n.c)+';--fg:'+ink(n.c)+';left:'+n.x+'px;top:'+n.y+'px;outline:'+(link===n?'3px solid #5483e4':'none')+'"><div class="skin" data-s="'+(n.shape||'theme')+'" style="height:'+(n.h?n.h+'px':'auto')+'"><div class="flow">'+content+'</div></div>'+(n.lock?pinButton(i):grip(n))+'<button class="port" aria-label="接続" onkeydown="if(event.key===&quot;Enter&quot;)connect('+i+')">‹›</button></div>'
 }
 function render(){decorate();
  H.className=q.map?'':'filing';M.className=q.map?'':'folio'
@@ -1043,7 +1055,7 @@ if(rename){q.t=t;q.c=c;return done()}
 let b=file(t,c);b.pid=project.id;if(n){b.parent=q.id;n.child=b.id;if(!q.n.includes(n)){n.t=t;q.n.push(n)}}data.unshift(b);if(!n)front=0;D.close();save();enter(b.id)},true)}
 function center(t,f=[]){return card(t,(M.clientWidth/2-x)/z-104,((M.clientHeight-85)/2-y)/z-90,q.n.length%6,...f)}
 function edit(i,add=false,n=JSON.parse(JSON.stringify(q.n[i]||null))){
-if(q.map)return mapMenu(by(n.id));if(n.lock)return toast('固定中です。カードの「固定中」から解除できます');if(n.kind)return simpleEdit(i,n);if(add)n.f.push(['',''])
+if(q.map)return mapMenu(by(n.id));if(n.lock)return toast('右上のピンから固定を解除できます');if(n.kind)return simpleEdit(i,n);if(add)n.f.push(['',''])
 sheet('カード編集','<input id="title" value="'+esc(n.t)+'">'+colors()+n.f.map((f,j)=>'<div class="row"><input class="field" placeholder="項目名" value="'+esc(f[0])+'"><button class="minus">−</button></div><textarea placeholder="内容を入力">'+esc(f[1])+'</textarea>').join(''));pick(n.c)
 function read(){n.t=$('#title').value;n.c=getColor();n.f=Array.from(D.querySelectorAll('.field'),(el,j)=>[el.value,D.querySelectorAll('textarea')[j].value])}
 function apply(){read();snap();if(i<0)q.n.push(n);else q.n[i]=n;done()}
