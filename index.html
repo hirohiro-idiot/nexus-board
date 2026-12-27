@@ -308,16 +308,16 @@ body #canvas.folio .card{filter:drop-shadow(0 2px 1px #0a0e1824) drop-shadow(0 8
 body #canvas.folio .card.target{filter:drop-shadow(0 0 6px var(--gold))}
 .omitted{display:grid;place-items:center;min-height:90px;border:1px dashed currentColor;margin:12px;border-radius:9px;font-size:12px;opacity:.75}
 @media(max-width:500px){header.filing strong{padding:12px 20px 6px 9px}header.filing button{padding-inline:6px}}
+.indexNames{width:78%;display:grid;gap:clamp(3px,1.5dvh,14px);color:#26344e;text-align:left;font-size:clamp(10px,1.6dvh,16px);font-weight:600}
+.indexNames div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.indexNames div:before{content:"";display:inline-block;background:var(--swatch);border-radius:3px;width:1.35em;height:1em;margin-right:.75em;vertical-align:middle;clip-path:polygon(0 0,40% 0,52% 18%,100% 18%,100% 100%,0 100%)}
 </style><header></header><main></main><footer></footer><div id="notice" hidden></div><dialog></dialog><input type=file accept="image/*" hidden id="upload">
 <script>
 const $=s=>document.querySelector(s),H=$('header'),M=$('main'),F=$('footer'),D=$('dialog'),C=['#b9d5fc','#c9e7d9','#f5d5b6','#d8cef5','#f3cbd8','#f5e6aa'],id=()=> 'n'+Math.random().toString(36).slice(2),esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function card(t,x,y,c,...f){return {id:id(),t,x,y,c,f}}
 function file(t,c,n=[],names=[]){return {id:id(),t,c,n,e:names.map((s,i)=>({a:n[0].id,b:n[i+1].id,t:s,col:i?'#bf6a77':'#48947e'}))}}
-let data=[file('ストーリー',0,[card('プロローグ',0,100,0,['舞台','閉ざされた地下施設'],['導入','参加者に数字が配られる。']),card('同盟を結ぶ',320,0,1,['展開','情報交換を開始する。']),card('単独で行動',320,255,2,['展開','証言の矛盾を探す。'])],['協力する','断る']),
-file('人物相関図',3,[card('霧島 蓮',0,100,3,['性格','冷静で慎重'],['経歴','元警察官']),card('水瀬 澪',330,0,1,['性格','人懐っこい'],['秘密','別の同盟に所属']),card('黒崎 司',330,270,4,['性格','合理主義'])],['信頼','疑念']),
-file('世界観',1,[card('地下収容施設',0,0,1,['時代','近未来'],['構造','円形の中央ホールと12の個室']),card('アイデア',290,120,5,['照明','認証時に赤く点滅する'])]),
-file('ゲーム構想',2,[card('構想メモ',0,0,2,['コンセプト','数字と心理戦を組み合わせる。']),card('人物設定',300,50,3)],['設定'])]
-data[3].n[1].child=data[1].id
+// Only used when no saved workspace exists.
+let data=[file('ストーリー',0),file('キャラクター',3),file('世界観',1)]
 let q,front=0,grid=false,x,y,z,stack=[],historyList=[],link,timer,drag,pinch,points=new Map(),key='nexus-board-v3'
 try{data=JSON.parse(localStorage.getItem(key)||localStorage.getItem("nexus-board-v2")||localStorage.getItem("nexus-board-v01"))||data}catch{}
 function toast(s){let a=$('#notice');a.hidden=false;a.textContent=s;clearTimeout(timer);timer=setTimeout(()=>a.hidden=true,2700)}
@@ -405,7 +405,7 @@ decorate();let files=$('#files')
 if(!len){files.innerHTML=btn('＋ 最初のボードを作成','newFile()','primary');files.firstChild.style.width='220px';return}
 files.innerHTML=list.map((b,i)=>{
 let children=project?[]:data.filter(v=>v.pid===b.id),cover=project?b:children.find(c=>!c.parent),layers=children.slice(1,10).reverse().map((v,j,a)=>'<i class="layer" style="--layer:'+tone(v.c)+';transform:translate('+(a.length-j)*-3+'px,'+(a.length-j)*-6+'px)"></i>').join('')
-return '<div class="file" data-i="'+i+'" style="--fg:'+ink(b.c)+';--c:'+tone(b.c)+'">'+layers+'<div class="tab">'+esc(b.t)+'</div><div class="paper"><div class="preview">'+(cover?mini(cover):'')+'</div><small>'+(project?b.n.length+' カード':children.length+' ボード')+'　↗</small></div></div>'}).join('')
+return '<div class="file" data-i="'+i+'" style="--fg:'+ink(b.c)+';--c:'+tone(b.c)+'">'+layers+'<div class="tab">'+esc(b.t)+'</div><div class="paper"><div class="preview">'+(!project&&children.length&&children.every(v=>!v.n.length)?'<div class="indexNames">'+children.slice(0,3).map(v=>'<div style="--swatch:'+tone(v.c)+'">'+esc(v.t)+'</div>').join('')+'</div>':cover?mini(cover):'')+'</div><small>'+(project?b.n.length+' カード':children.length+' ボード')+'　↗</small></div></div>'}).join('')
 if(!project)for(let f of files.children)f.classList.add('project')
 let p
 function layout(dx=0,held=false){
@@ -846,7 +846,7 @@ else if(stroke)mark(pos(e))}
 pad.onpointerup=pad.onpointercancel=e=>{pts.delete(e.pointerId);stroke=null;if(!pts.size)gesture=null}
 pad.onwheel=e=>{e.preventDefault();let [a,b]=pos(e),ns=Math.max(.08,Math.min(6,s*Math.exp(-e.deltaY*.002)));X=a-(a-X)*ns/s;Y=b-(b-Y)*ns/s;s=ns;paint()}
 action('ボードに反映',()=>{if(ready)image(n,'ラフスケッチ',p.toDataURL())},true)}
-function help(){sheet('NEXUS Board V4.3','<p>右上のスライダーから全体設定を開き、フォント、演出、JSONの読み込みと書き出しを選べます。</p><p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
+function help(){sheet('NEXUS Board ｜ 第一版','<p>右上のスライダーから全体設定を開き、フォント、演出、JSONの読み込みと書き出しを選べます。</p><p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
 window.onresize=()=>{if(q&&!D.open)fit();else $('#files')?.relayout?.()}
 showHome()
 </script></html>
