@@ -300,19 +300,46 @@ header.filing strong+button{margin-left:auto}
 #home .file:not(.project) .preview,body #canvas.folio{
  background-color:color-mix(in srgb,var(--folder,var(--c)) 9%,var(--bg));background-image:var(--pattern)}
 #home .file:not(.project) .preview{--folder:var(--c);box-shadow:0 -3px 0 #ffffff80,0 1px 4px #12131b55}
-body #canvas.folio{--rim:clamp(7px,1.25vw,20px);box-shadow:inset 0 0 0 var(--rim) var(--folder)}
-#canvas.folio:after{content:"";position:absolute;pointer-events:none;z-index:4;inset:var(--rim);border-radius:calc(var(--radius) + 2px);box-shadow:0 0 0 40px var(--folder),inset 0 2px 7px #11132144;border:1px solid #ffffff26}
-#canvas.folio:before{content:"";position:absolute;z-index:5;inset:0 calc(var(--rim) + 10px) auto;height:var(--rim);background:linear-gradient(180deg,transparent 12%,#fff7 13% 36%,#0001 37% 49%,#fffc 50% 87%,#0002 89%);border-radius:9px 14px 0 0;transform:skewX(-22deg);pointer-events:none}
-#canvas.folio .trim{inset:calc(var(--rim) + 7px)}
-body #canvas.folio .card{filter:drop-shadow(0 2px 1px #0a0e1824) drop-shadow(0 8px 9px #070a142b)}
-body #canvas.folio .card.target{filter:drop-shadow(0 0 6px var(--gold))}
+body :is(#canvas,#home).folio{--rim:clamp(7px,1.25vw,20px);box-shadow:inset 0 0 0 var(--rim) var(--folder)}
+:is(#canvas,#home).folio:after{content:"";position:absolute;pointer-events:none;z-index:4;inset:var(--rim);border-radius:calc(var(--radius) + 2px);box-shadow:0 0 0 40px var(--folder),inset 0 2px 7px #11132144;border:1px solid #ffffff26}
+:is(#canvas,#home).folio:before{content:"";position:absolute;z-index:5;inset:0 calc(var(--rim) + 10px) auto;height:var(--rim);background:linear-gradient(180deg,transparent 12%,#fff7 13% 36%,#0001 37% 49%,#fffc 50% 87%,#0002 89%);border-radius:9px 14px 0 0;transform:skewX(-22deg);pointer-events:none}
+:is(#canvas,#home).folio .trim{inset:calc(var(--rim) + 7px)}
+body :is(#canvas,#home).folio .card{filter:drop-shadow(0 2px 1px #0a0e1824) drop-shadow(0 8px 9px #070a142b)}
+body :is(#canvas,#home).folio .card.target{filter:drop-shadow(0 0 6px var(--gold))}
 .omitted{display:grid;place-items:center;min-height:90px;border:1px dashed currentColor;margin:12px;border-radius:9px;font-size:12px;opacity:.75}
 @media(max-width:500px){header.filing strong{padding:12px 20px 6px 9px}header.filing button{padding-inline:6px}}
 .indexNames{width:78%;display:grid;gap:clamp(3px,1.5dvh,14px);color:#26344e;text-align:left;font-size:clamp(10px,1.6dvh,16px);font-weight:600}
 .indexNames div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .indexNames div:before{content:"";display:inline-block;background:var(--swatch);border-radius:3px;width:1.35em;height:1em;margin-right:.75em;vertical-align:middle;clip-path:polygon(0 0,40% 0,52% 18%,100% 18%,100% 100%,0 100%)}
 body dialog button.item.danger{background:#ad2738;color:#fff;text-align:center;margin-top:16px;font-weight:600;min-height:46px}
-</style><header></header><main></main><footer></footer><div id="notice" hidden></div><dialog></dialog><input type=file accept="image/*" hidden id="upload">
+
+.desk{position:relative;height:100dvh;overflow:hidden;transform-origin:0 0;background:var(--bg)}
+.desk.ghost{position:fixed;inset:0;z-index:4;pointer-events:none}
+header.filing strong{touch-action:none;cursor:grab;-webkit-touch-callout:none;padding-right:42px}
+header.filing strong:after{content:"";position:absolute;right:24px;top:47%;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);opacity:.64}
+header.filing.ready strong:after{top:56%;opacity:1}
+header.filing strong:active{cursor:grabbing}
+body #home.folio{background-color:color-mix(in srgb,var(--folder) 6%,var(--bg))}
+#home.folio h1{font-size:clamp(20px,2.5vw,30px)}
+#home.folio .trim{inset:calc(var(--rim) + 9px)}
+#home.folio #files:before{content:"";position:absolute;top:-32%;bottom:-36%;left:var(--rim);width:clamp(10px,2vw,30px);background:linear-gradient(90deg,#0002,transparent 60%,#fff1 87%,#0002 95%,transparent);pointer-events:none}
+.file.leafCover{position:fixed;inset:0;width:100vw;height:100dvh;aspect-ratio:auto;transform-origin:0 0;pointer-events:none;z-index:12;transition:none;filter:drop-shadow(8px 10px 16px #0004)}
+.leafCover .tab{padding:3dvh 6vw;font-size:clamp(19px,4dvh,45px)}
+.leafCover .paper{padding:4dvh 4vw;background:linear-gradient(90deg,#0002,transparent 2%,#fff3 3%,#0001 4%,transparent 7%),var(--c)}
+.leafCover .paper small{margin-top:2dvh;font-size:2.5dvh}
+.leafCover .preview{display:grid;place-items:center;overflow:hidden;height:90%}
+.leafCover:not(.project) .preview{background-color:color-mix(in srgb,var(--c) 9%,var(--bg))}
+.leafCover .indexNames{font-size:3.8dvh;gap:4dvh}
+.leafCover .preview svg{width:88%;height:88%}
+@media(max-width:520px){body header.filing{gap:4px;padding-inline:6px!important}body header.filing button{padding-inline:5px;min-width:36px}body header.filing strong{padding-left:9px;padding-right:32px}header.filing strong:after{right:19px;width:6px;height:6px}}
+@media(max-height:540px){#home.folio h1{margin-top:18px;font-size:17px}}
+
+body.pulling:before{content:attr(data-up);position:fixed;inset:0 0 auto;display:grid;place-items:center;height:min(54px,7dvh);color:var(--gold);font-weight:600;font-size:13px;letter-spacing:.06em;pointer-events:none}
+body.pulling .desk{box-shadow:0 -6px 24px #0002}
+body .desk{z-index:1}
+body header.filing .projectTheme{display:inline-flex;align-items:center;justify-content:center}
+@media(max-width:520px){body header.filing .projectTheme{display:none}body header.filing .projectTheme+button{margin-left:auto}}
+</style><div class="desk" id="desk"><header></header><main></main><footer></footer></div><div id="notice" hidden></div><dialog></dialog><input type=file accept="image/*" hidden id="upload">
 <script>
 const $=s=>document.querySelector(s),H=$('header'),M=$('main'),F=$('footer'),D=$('dialog'),C=['#b9d5fc','#c9e7d9','#f5d5b6','#d8cef5','#f3cbd8','#f5e6aa'],id=()=> 'n'+Math.random().toString(36).slice(2),esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 function card(t,x,y,c,...f){return {id:id(),t,x,y,c,f}}
@@ -394,6 +421,7 @@ sheet(p?'プロジェクト設定':'新規プロジェクト','<input id="title"
 action(p?'保存':'作成',()=>{let t=$('#title').value.trim()||'名称未設定',c=getColor()
 if(p)Object.assign(p,{t,c});else{project={id:id(),t,c};projects.unshift(project);front=0;expanded=false}
 done()},true)
+if(p)action('テーマ',themes)
 if(p)dangerAction('プロジェクトを削除…',()=>confirmRemoval(p))
 }
 function dangerAction(label,handler){
@@ -417,13 +445,121 @@ function removeProject(p){
  projects=next.projects;data=next.boards;historyList=[]
  D.close();projectHome();toast('プロジェクトを削除しました')
 }
+const desk=$('#desk')
+let projectSpread=false,pull=null,turning=false
+function motionMode(){
+ return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'off':prefs.motion
+}
+function showIndex(item,asProject){
+ let list=asProject?projects:roots()
+ let index=list.findIndex(v=>v.id===item.id)
+ if(asProject){project=null;expanded=projectSpread}
+ else if(stack.length||index!==front)expanded=true
+ front=Math.max(0,index)
+ showHome()
+ return $('#files').children[front]
+}
+function closeFolder(offset='none'){
+ if(turning||!project||q?.map)return
+ const asProject=!q,item=asProject?project:(by(stack[0])||q)
+ if(q){reset();q.view=[x,y,z];save()}
+ turnFolder(null,()=>showIndex(item,asProject),asProject,offset)
+}
+function openFolder(el,item){
+ let asProject=!project
+ turnFolder(el,()=>{
+  if(asProject){projectSpread=expanded;project=item;front=0;expanded=false;showHome()}
+  else loadBoard(item.id,false)
+ },asProject)
+}
+function turnFolder(source,change,book,offset='none'){
+ const reverse=!source,mode=motionMode()
+ if(mode==='off'||!desk.animate||!desk.cloneNode){change();return}
+ const old=desk.cloneNode(true)
+ old.removeAttribute('id');old.inert=true;old.setAttribute('aria-hidden','true')
+ old.classList.add('ghost')
+ old.style.background=getComputedStyle(document.body).backgroundColor
+ let rect=source?.getBoundingClientRect()
+ const dest=change()
+ if(reverse){source=dest;rect=source?.getBoundingClientRect()}
+ if(!rect?.width)return
+ const face=source.cloneNode(true)
+ face.classList.add('leafCover');face.removeAttribute('style')
+ for(let k of ['--fg','--c'])face.style.setProperty(k,source.style.getPropertyValue(k))
+ face.querySelectorAll('.layer').forEach(v=>v.remove())
+ face.setAttribute('aria-hidden','true');face.inert=true
+ const W=desk.clientWidth,L=desk.clientHeight
+ const start='translate('+rect.left+'px,'+rect.top+'px) scale('+rect.width/W+','+rect.height/L+')'
+ let moving=reverse?old:desk
+ let duration=mode==='soft'?245:book?810:610
+ let options={duration,direction:reverse?'reverse':'normal',easing:'cubic-bezier(.33,0,.18,1)',fill:'both'}
+ if(!reverse)old.style.zIndex='0'
+ desk.style.zIndex=reverse?'0':'1'
+ document.body.append(old)
+ turning=true;desk.inert=true
+ const frames=mode==='soft'?[{transform:'translateY(24px) scale(.96)',opacity:0},{transform:offset,opacity:1}]:[
+ {transform:start,borderRadius:'48px',opacity:0},
+ {transform:start,borderRadius:'42px',opacity:1,offset:.12},
+ {transform:offset,borderRadius:'0px',opacity:1}]
+ let anim=moving.animate(frames,options)
+ if(mode==='deep'){
+  document.body.append(face)
+  face.animate([
+   {transform:start,opacity:1},
+   {transform:'translate(12vw,9dvh) scale(.76,.8) perspective(1700px) rotateY(-8deg)',opacity:1,offset:.40},
+   {transform:'translate(3vw,2dvh) scale(.94,.96) perspective(1700px) rotateY('+(book?-78:-42)+'deg)',opacity:book ? .96 : .26,offset:.72},
+   {transform:'perspective(1700px) rotateY('+(book?-133:-68)+'deg)',opacity:0}
+  ],options)
+ }
+ let finished=false
+ function clean(){
+  if(finished)return
+  finished=true;anim.cancel();old.remove();face.remove()
+  desk.style.zIndex='';desk.inert=false;turning=false
+ }
+ anim.onfinish=anim.oncancel=clean;setTimeout(clean,duration+180)
+}
+function pullDistance(e){
+ let dy=Math.max(0,e.clientY-pull.y)
+ return dy>Math.abs(e.clientX-pull.x)*1.15?dy:0
+}
+H.onpointerdown=e=>{
+ if(turning||pull||!e.isPrimary||e.button!==0||!e.target.closest('header.filing strong')||points.size)return
+ e.preventDefault()
+ H.setPointerCapture(e.pointerId)
+ pull={id:e.pointerId,x:e.clientX,y:e.clientY,limit:Math.min(86,Math.max(54,desk.clientHeight*.095)),offset:'none',mode:motionMode()}
+}
+H.onpointermove=e=>{
+ if(!pull||e.pointerId!==pull.id)return
+ const d=pullDistance(e),fraction=Math.min(1,d/pull.limit)
+ H.classList.toggle('ready',fraction===1)
+ if(pull.mode==='off')return
+ const dist=Math.min(d,pull.limit)+Math.min(45,Math.max(0,d-pull.limit)*.22)
+ document.body.classList.add('pulling');document.body.dataset.up=(fraction===1?'離して':'↓ ')+(q?'ファイル一覧へ':'プロジェクト一覧へ')
+ pull.offset='translate('+(desk.clientWidth*.0225*fraction)+'px,'+dist+'px) scale('+(1-fraction*.045)+')'
+ desk.style.transform=pull.offset
+}
+function endPull(e){
+ if(!pull||pull.id!==e.pointerId)return
+ const commit=e.type==='pointerup'&&pullDistance(e)>=pull.limit
+ const {offset,mode}=pull;pull=null
+ document.body.classList.remove('pulling');H.classList.remove('ready');desk.style.transform=''
+ if(commit)closeFolder(offset)
+ else if(offset!=='none'&&mode!=='off')desk.animate([{transform:offset},{transform:'none'}],{duration:200,easing:'ease-out'})
+}
+H.onpointerup=H.onpointercancel=H.onlostpointercapture=endPull
+
 function projectHome(){project=null;expanded=false;front=0;showHome()}
 function roots(){return data.filter(b=>b.pid===project.id&&!b.parent)}
 function showHome(){H.className='';q=null;theme();
 q=null;stack=[];reset();link=null;M.id='home';M.className='';M.style.cssText=''
 let list=project?roots():projects,len=list.length;front=len?(front+len)%len:0
-H.innerHTML=(project?btn('‹','projectHome()'):'<span class="logo"><svg viewBox="0 0 24 24" width="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span>')+'<strong>NEXUS Board</strong>'+btn('テーマ','themes()')+(project?btn('階層','tree()')+btn('⋯','projectForm(project)'):btn('?','help()'))+globalButton()
-M.innerHTML='<h1>'+esc(project?project.t:'プロジェクト')+'</h1><small class="sub"></small><div id="files"></div><div id="dots"></div>'
+H.innerHTML=(project?btn('‹','closeFolder()'):'<span class="logo"><svg viewBox="0 0 24 24" width="100%" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M3 8 12 3 21 8 12 13Z M3 12l9 5 9-5M3 16l9 5 9-5"/></svg></span>')+(project?'<strong title="下に引いてプロジェクト一覧へ"><small class="path">プロジェクト</small>'+esc(project.t)+'</strong>':'<strong>NEXUS Board</strong>'+btn('テーマ','themes()'))+(project?btn('テーマ','themes()','projectTheme')+btn('階層','tree()')+btn('⋯','projectForm(project)'):btn('?','help()'))+globalButton()
+if(project){
+ H.className='filing';M.className='folio'
+ for(let el of [H,M]){el.style.setProperty?.('--folder',tone(project.c));el.style.setProperty?.('--folderInk',ink(project.c))}
+}
+M.innerHTML='<h1>'+esc(project?'ファイル':'プロジェクト')+'</h1><small class="sub"></small><div id="files"></div><div id="dots"></div>'
 F.innerHTML='<small></small>'+btn('＋',project?'newFile()':'projectForm()','fab')
 decorate();let files=$('#files')
 if(!len){files.innerHTML=project?btn('＋ 最初のボードを作成','newFile()','primary'):btn('＋ プロジェクトを作成','projectForm()','primary');files.firstChild.style.width='220px';return}
@@ -448,7 +584,7 @@ $('#dots').innerHTML=len<=20?list.map((_,i)=>'<i class="'+(i===front?'on':'')+'"
 F.firstChild.textContent=len===1?'タップして開く':expanded?'左右にスライド · タップして開く':'タップして広げる'
 }
 layout();files.relayout=layout
-files.onpointerdown=e=>{p=[e.clientX,e.clientY,e.target.closest('.file')];files.setPointerCapture(e.pointerId)}
+files.onpointerdown=e=>{if(pull||turning)return;p=[e.clientX,e.clientY,e.target.closest('.file')];files.setPointerCapture(e.pointerId)}
 files.onpointermove=e=>{if(p){if(Math.abs(e.clientX-p[0])>7)expanded=true;layout(e.clientX-p[0],true)}}
 files.onpointercancel=()=>{p=null;layout()}
 files.onpointerup=e=>{if(!p)return;let dx=e.clientX-p[0],dy=e.clientY-p[1],el=p[2];p=null
@@ -457,16 +593,7 @@ else if(Math.hypot(dx,dy)<12){
 if(!el)expanded=false
 else if(!expanded&&len>1)expanded=true
 else if(+el.dataset.i!==front)front=+el.dataset.i
-else if(project){
- let r=el.getBoundingClientRect()
- enter(list[front].id)
- if(prefs.motion==='deep'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){
- let rect=M.getBoundingClientRect()
- M.animate([{transformOrigin:'0 0',transform:'translate('+r.x+'px,'+(r.y-rect.y)+'px) scale('+r.width/rect.width+','+r.height/rect.height+')',borderRadius:'24px'},{transformOrigin:'0 0',transform:'none',borderRadius:'0'}],{duration:460,easing:'cubic-bezier(.2,.8,.2,1)'})
- }
- return
-}
-else{project=list[front];front=0;expanded=false;showHome();return}}
+else return openFolder(el,list[front])}
 layout()}}
 let selectedTheme='plain'
 try{selectedTheme=localStorage.getItem('nexus-theme')||'plain'}catch{}
@@ -717,7 +844,7 @@ q=i?by(i):graph();link=null;historyList=[];M.id='canvas';M.innerHTML='<div id="w
 F.innerHTML='<div class="bar">'+btn('↶','undo()')+btn('−','zoom(.8)')+btn('<span id="pct"></span>','fit()')+btn('＋','zoom(1.25)')+btn('⛶','fit()')+'</div>'+btn('＋','addMenu()','fab')
 render();if(q.view){[x,y,z]=q.view;transform()}else fit()
 if(intro&&prefs.motion==='soft'&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)M.animate([{opacity:.2,scale:'.9'},{opacity:1,scale:'1'}],{duration:230})}
-function goBack(){if(q.map){project.view=[x,y,z];let b=by(project.returnBoard);delete project.returnBoard;save();return b?visit(b):showHome()}q.view=[x,y,z];save();if(!stack.length)return showHome();let parent=by(stack.pop()),owner=parent.n.find(n=>n.child===q.id);animateLevel(()=>loadBoard(parent.id,false),true,owner?.id)}
+function goBack(){if(q.map){project.view=[x,y,z];let b=by(project.returnBoard);delete project.returnBoard;save();return b?visit(b):showHome()}if(!stack.length)return closeFolder();q.view=[x,y,z];save();let parent=by(stack.pop()),owner=parent.n.find(n=>n.child===q.id);animateLevel(()=>loadBoard(parent.id,false),true,owner?.id)}
 function undo(){if(q.lock)return;if(!historyList.length)return toast('戻せる操作はありません');data=JSON.parse(historyList.pop());q=q.map?graph():by(q.id);done()}
 function transform(){$('#world').style.setProperty?.('--inverse',Math.max(.7,Math.min(1.6,1/z)));$('#world').style.transform='translate('+x+'px,'+y+'px) scale('+z+')';M.style.backgroundPosition=x+'px '+y+'px';M.style.backgroundSize=22*z+'px '+22*z+'px';$('#pct').textContent=Math.round(z*100)+'%'}
 function fit(){if(!q)return;let w=M.clientWidth,h=M.clientHeight-85,l=Math.min(...q.n.map(n=>n.x)),t=Math.min(...q.n.map(n=>n.y))
@@ -744,7 +871,7 @@ function render(){decorate();
  H.className=q.map?'':'filing';M.className=q.map?'':'folio'
  for(let el of [H,M]){el.style.setProperty?.('--folder',tone(q.c));el.style.setProperty?.('--folderInk',ink(q.c))}
 
- H.innerHTML=btn('‹','goBack()')+'<strong><small class="path">'+esc([project.t,...stack.map(i=>by(i)?.t)].join(' › '))+'</small>'+esc(q.t)+'</strong>'+btn(q.map?'整列・操作':'階層',q.map?'mapSettings()':'tree()')+(q.map?'':btn('⋯','settings()'))+globalButton()
+ H.innerHTML=btn('‹','goBack()')+(q.map?'<strong>':'<strong title="下に引いてファイル一覧へ">')+'<small class="path">'+esc([project.t,...stack.map(i=>by(i)?.t)].join(' › '))+'</small>'+esc(q.t)+'</strong>'+btn(q.map?'整列・操作':'階層',q.map?'mapSettings()':'tree()')+(q.map?'':btn('⋯','settings()'))+globalButton()
  $('#world').innerHTML='<div id="edges"></div>'+q.n.map(nodeHTML).join('')
  document.querySelectorAll('.card').forEach(overflow);document.querySelectorAll('.card img').forEach(i=>i.onload=()=>{if(q&&i.isConnected){overflow(i.closest('.card'));lines()}});lines()
 }
@@ -802,7 +929,7 @@ let A=n.x+cw(n),B=n.y+$('#'+n.id).offsetHeight/2,k=Math.max(45,Math.abs(u-A)*.45
 $('#wire').innerHTML='<path d="M'+[A,B]+' C'+[A+k,B,u-k,v,u,v]+'" stroke="#e3caa4" stroke-width="3" fill="none"/><circle cx="'+u+'" cy="'+v+'" r="6" fill="#e3caa4"/>'}
 function reset(){sizeEnd();stopWire();drag=pinch=null;points.clear()}
 function pair(){let [[a,b],[c,d]]=points.values();return {a:(a+c)/2,b:(b+d)/2,r:Math.hypot(a-c,b-d)}}
-M.onpointerdown=e=>{let port=e.target.closest('.port'),handle=e.target.closest('.grip');if(!q||(!port&&!handle&&e.target.closest('button')))return;M.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY-66]);if(points.size>1){sizeEnd();stopWire();pinch=pair();drag=null;return}let n=q.n[e.target.closest('.card')?.dataset.i];if(handle)return sizeStart(e,n);if(port&&!q.lock){wire={n,a:e.clientX,b:e.clientY};$('#world').insertAdjacentHTML('beforeend','<svg id="wire" width="1" height="1"></svg>');return}let flow=e.target.closest('.flow.long');drag={n,flow:e.target.closest('b')?null:flow,scroll:flow?.scrollTop,a:e.clientX,b:e.clientY,u:n?n.x:x,v:n?n.y:y}}
+M.onpointerdown=e=>{if(pull||turning)return;let port=e.target.closest('.port'),handle=e.target.closest('.grip');if(!q||(!port&&!handle&&e.target.closest('button')))return;M.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY-66]);if(points.size>1){sizeEnd();stopWire();pinch=pair();drag=null;return}let n=q.n[e.target.closest('.card')?.dataset.i];if(handle)return sizeStart(e,n);if(port&&!q.lock){wire={n,a:e.clientX,b:e.clientY};$('#world').insertAdjacentHTML('beforeend','<svg id="wire" width="1" height="1"></svg>');return}let flow=e.target.closest('.flow.long');drag={n,flow:e.target.closest('b')?null:flow,scroll:flow?.scrollTop,a:e.clientX,b:e.clientY,u:n?n.x:x,v:n?n.y:y}}
 M.onpointermove=e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,[e.clientX,e.clientY-66]);if(pinch&&points.size===2){let p=pair();zoom(p.r/Math.max(1,pinch.r),pinch.a,pinch.b);x+=p.a-pinch.a;y+=p.b-pinch.b;pinch=p;transform();return}
 if(sizing)return sizeMove(e);if(wire)return wireMove(e);if(!drag)return;let {n,a,b,u,v}=drag,dx=e.clientX-a,dy=e.clientY-b;if(!drag.m&&Math.hypot(dx,dy)<6)return;if(!drag.m&&drag.flow&&Math.abs(dy)>Math.abs(dx))drag.scrolling=true;if(drag.scrolling){drag.m=true;drag.flow.scrollTop=drag.scroll-dy/z;return}if(n&&n.lock){drag.m=true;return}if(!drag.m&&n)snap();drag.m=true
 if(n){n.x=u+dx/z;n.y=v+dy/z;if(q.map)by(n.id).xy=[n.x,n.y];let el=$('#'+n.id);el.style.left=n.x+'px';el.style.top=n.y+'px';lines()}else{x=u+dx;y=v+dy;transform()}}
@@ -815,7 +942,7 @@ function done(){D.close();link=null;save();q?render():showHome()}
 function newFile(n,rename=false){sheet(rename?'ファイル設定':n?'子ボードを作成':'新規ファイル','<input id="title" placeholder="ファイル名" value="'+esc(rename?q.t:'')+'">'+colors());pick(rename?q.c:data.length%6)
 action(rename?'保存':'作成',()=>{snap();let t=$('#title').value||'名称未設定',c=getColor()
 if(rename){q.t=t;q.c=c;return done()}
-let b=file(t,c);b.pid=project.id;if(n){b.parent=q.id;n.child=b.id;if(!q.n.includes(n)){n.t=t;q.n.push(n)}}data.unshift(b);front=0;D.close();save();enter(b.id)},true)}
+let b=file(t,c);b.pid=project.id;if(n){b.parent=q.id;n.child=b.id;if(!q.n.includes(n)){n.t=t;q.n.push(n)}}data.unshift(b);if(!n)front=0;D.close();save();enter(b.id)},true)}
 function center(t,f=[]){return card(t,(M.clientWidth/2-x)/z-104,((M.clientHeight-85)/2-y)/z-90,q.n.length%6,...f)}
 function edit(i,add=false,n=JSON.parse(JSON.stringify(q.n[i]||null))){
 if(q.map)return mapMenu(by(n.id));if(n.lock)return toast('固定中です。カードの「固定中」から解除できます');if(n.kind)return simpleEdit(i,n);if(add)n.f.push(['',''])
@@ -870,7 +997,7 @@ else if(stroke)mark(pos(e))}
 pad.onpointerup=pad.onpointercancel=e=>{pts.delete(e.pointerId);stroke=null;if(!pts.size)gesture=null}
 pad.onwheel=e=>{e.preventDefault();let [a,b]=pos(e),ns=Math.max(.08,Math.min(6,s*Math.exp(-e.deltaY*.002)));X=a-(a-X)*ns/s;Y=b-(b-Y)*ns/s;s=ns;paint()}
 action('ボードに反映',()=>{if(ready)image(n,'ラフスケッチ',p.toDataURL())},true)}
-function help(){sheet('NEXUS Board ｜ 第一版','<p>右上のスライダーから全体設定を開き、フォント、演出、JSONの読み込みと書き出しを選べます。</p><p>プロジェクトを削除するには、対象を開き、ボード一覧の右上の「⋯」から「プロジェクトを削除…」を選びます。</p><p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
+function help(){sheet('NEXUS Board ｜ 第一版','<p>右上のスライダーから全体設定を開き、フォント、演出、JSONの読み込みと書き出しを選べます。</p><p>左上の名前タブを下に引くと、ボードからファイル一覧へ、ファイル一覧からプロジェクト一覧へ戻ります。子ボードで一つ上の階層に戻るには「‹」を押してください。</p><p>プロジェクトを削除するには、対象を開き、ボード一覧の右上の「⋯」から「プロジェクトを削除…」を選びます。</p><p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
 window.onresize=()=>{if(q&&!D.open)fit();else $('#files')?.relayout?.()}
 showHome()
 </script></html>
