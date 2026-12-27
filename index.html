@@ -339,6 +339,7 @@ body.pulling .desk{box-shadow:0 -6px 24px #0002}
 body .desk{z-index:1}
 body header.filing .projectTheme{display:inline-flex;align-items:center;justify-content:center}
 @media(max-width:520px){body header.filing .projectTheme{display:none}body header.filing .projectTheme+button{margin-left:auto}}
+.file,.file *,header.filing strong,header.filing strong *,#canvas:not(.folio) .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 </style><div class="desk" id="desk"><header></header><main></main><footer></footer></div><div id="notice" hidden></div><dialog></dialog><input type=file accept="image/*" hidden id="upload">
 <script>
 const $=s=>document.querySelector(s),H=$('header'),M=$('main'),F=$('footer'),D=$('dialog'),C=['#b9d5fc','#c9e7d9','#f5d5b6','#d8cef5','#f3cbd8','#f5e6aa'],id=()=> 'n'+Math.random().toString(36).slice(2),esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -429,7 +430,7 @@ function dangerAction(label,handler){
  b.className='item danger';b.textContent=label;b.onclick=handler;D.append(b)
 }
 function confirmRemoval(p){
- if(!p||p!==project||!projects.includes(p))return
+ if(!p||(project&&project!==p)||!projects.includes(p))return
  const boards=data.filter(b=>b.pid===p.id)
  const count=boards.reduce((sum,b)=>sum+b.n.length,0)
  sheet('プロジェクトを削除しますか？','<h3 style="overflow-wrap:anywhere">'+esc(p.t)+'</h3><p>'+boards.length+' ボード（子ボードを含む）　'+count+' カード</p><p>このプロジェクトの画像・スケッチ・接続もすべて削除します。この操作は取り消せません。</p>')
@@ -438,7 +439,7 @@ function confirmRemoval(p){
  dangerAction('完全に削除',()=>removeProject(p))
 }
 function removeProject(p){
- if(!p||p!==project||!projects.includes(p))return
+ if(!p||(project&&project!==p)||!projects.includes(p))return
  const next={projects:projects.filter(v=>v!==p),boards:data.filter(b=>b.pid!==p.id)}
  try{localStorage.setItem(key,JSON.stringify(next))}
  catch{sheet('削除できませんでした','<p>保存できなかったため、プロジェクトは変更していません。</p>');return}
@@ -446,6 +447,91 @@ function removeProject(p){
  D.close();projectHome();toast('プロジェクトを削除しました')
 }
 const desk=$('#desk')
+// A stationary press belongs to the cover, title tab or hierarchy node.
+let hold=null
+function clearHold(e){
+ if(!hold||(e&&hold.id!==e.pointerId))return
+ clearTimeout(hold.timer);hold=null
+}
+function trackHold(e,slop=7){
+ if(hold&&hold.id===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>=slop)clearHold()
+}
+function beginHold(e,item,kind,stop){
+ clearHold()
+ if(!item||e.isPrimary===false||e.button!==0)return
+ let task={id:e.pointerId,x:e.clientX,y:e.clientY}
+ hold=task
+ task.timer=setTimeout(()=>{
+  if(hold!==task)return
+  hold=null
+  if(turning||D.open)return
+  stop()
+  itemMenu(item,kind)
+ },520)
+}
+function itemMenu(item,kind){
+ let isProject=kind==='プロジェクト'
+ sheet(kind,'<h3 style="overflow-wrap:anywhere">'+esc(item.t)+'</h3>')
+ action('名前を変更',()=>renameItem(item,kind),true)
+ dangerAction('削除…',()=>isProject?confirmRemoval(item):confirmBoardRemoval(item,kind))
+}
+function renameItem(item,kind){
+ sheet(kind+'の名前を変更','<input id="renameItem" aria-label="新しい名前" value="'+esc(item.t)+'">')
+ let field=$('#renameItem')
+ function submit(){
+  let name=field.value.trim()
+  if(!name){field.focus();return}
+  let before=item.t;item.t=name
+  try{localStorage.setItem(key,JSON.stringify({boards:data,projects}))}
+  catch{item.t=before;sheet('保存できませんでした','<p>名前は変更されていません。</p>');return}
+  // A map undo must not silently restore an older name.
+  if(q?.map){historyList=[];q=graph()}
+  D.close();link=null;q?render():showHome()
+ }
+ action('保存',submit,true)
+ field.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();submit()}}
+ field.focus();field.select()
+}
+function confirmBoardRemoval(b,kind='ボード'){
+ if(!b||!project||b.pid!==project.id||!data.includes(b))return
+ let children=data.filter(c=>c.pid===b.pid&&c.parent===b.id)
+ let links=owned(b).length
+ sheet(kind+'を削除しますか？','<h3 style="overflow-wrap:anywhere">'+esc(b.t)+'</h3><p>'+b.n.length+' カード　'+b.e.length+' 接続</p><p>この'+kind+'と中のカード・画像・スケッチを削除します。この操作は取り消せません。</p>'+
+ (children.length?'<p>子ボード '+children.length+' 件は独立したファイルとして一覧に残します。</p>':'')+
+ (links?'<p>このボードを開くリンク '+links+' 件を外します。入口のカードは残ります。</p>':''))
+ action('削除前にプロジェクトをJSONで保存',()=>exportMenu(project))
+ action('キャンセル',()=>D.close())
+ dangerAction('完全に削除',()=>removeBoard(b))
+}
+function removeBoard(b){
+ if(!b||!project||b.pid!==project.id||!data.includes(b))return
+ const next=data.filter(c=>c!==b).map(c=>{
+  if(c.pid!==b.pid)return c
+  let v={...c}
+  if(v.parent===b.id){delete v.parent;delete v.xy}
+  v.n=c.n.map(n=>{
+   if(n.child!==b.id)return n
+   let a={...n};delete a.child;return a
+  })
+  return v
+ })
+ let meta={...project}
+ if(meta.returnBoard===b.id)delete meta.returnBoard
+ try{localStorage.setItem(key,JSON.stringify({boards:next,projects:projects.map(p=>p===project?meta:p)}))}
+ catch{sheet('削除できませんでした','<p>保存に失敗したため、内容は変更していません。</p>');return}
+ data=next;if(project.returnBoard===b.id)delete project.returnBoard
+ historyList=[];link=null;D.close()
+ front=Math.min(front,Math.max(0,roots().length-1))
+ if(q?.map){q=graph();render();fit()}
+ else if(q===b&&stack.length&&by(stack[stack.length-1]))loadBoard(stack.pop(),false)
+ else showHome()
+ toast('削除しました')
+}
+desk.oncontextmenu=e=>{
+ if(e.target.closest('header.filing strong,.file')||(q?.map&&e.target.closest('.card')))e.preventDefault()
+}
+window.addEventListener?.('blur',()=>clearHold())
+
 let projectSpread=false,pull=null,turning=false
 function motionMode(){
  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'off':prefs.motion
@@ -527,10 +613,12 @@ H.onpointerdown=e=>{
  if(turning||pull||!e.isPrimary||e.button!==0||!e.target.closest('header.filing strong')||points.size)return
  e.preventDefault()
  H.setPointerCapture(e.pointerId)
+ beginHold(e,q||project,q?'ボード':'プロジェクト',()=>endPull({type:'pointercancel',pointerId:e.pointerId}))
  pull={id:e.pointerId,x:e.clientX,y:e.clientY,limit:Math.min(86,Math.max(54,desk.clientHeight*.095)),offset:'none',mode:motionMode()}
 }
 H.onpointermove=e=>{
  if(!pull||e.pointerId!==pull.id)return
+ trackHold(e)
  const d=pullDistance(e),fraction=Math.min(1,d/pull.limit)
  H.classList.toggle('ready',fraction===1)
  if(pull.mode==='off')return
@@ -540,6 +628,7 @@ H.onpointermove=e=>{
  desk.style.transform=pull.offset
 }
 function endPull(e){
+ clearHold(e)
  if(!pull||pull.id!==e.pointerId)return
  const commit=e.type==='pointerup'&&pullDistance(e)>=pull.limit
  const {offset,mode}=pull;pull=null
@@ -584,10 +673,17 @@ $('#dots').innerHTML=len<=20?list.map((_,i)=>'<i class="'+(i===front?'on':'')+'"
 F.firstChild.textContent=len===1?'タップして開く':expanded?'左右にスライド · タップして開く':'タップして広げる'
 }
 layout();files.relayout=layout
-files.onpointerdown=e=>{if(pull||turning)return;p=[e.clientX,e.clientY,e.target.closest('.file')];files.setPointerCapture(e.pointerId)}
-files.onpointermove=e=>{if(p){if(Math.abs(e.clientX-p[0])>7)expanded=true;layout(e.clientX-p[0],true)}}
-files.onpointercancel=()=>{p=null;layout()}
-files.onpointerup=e=>{if(!p)return;let dx=e.clientX-p[0],dy=e.clientY-p[1],el=p[2];p=null
+files.onpointerdown=e=>{
+ if(pull||turning)return
+ if(p){clearHold();p=null;layout();return}
+ if(e.button!==0||!e.isPrimary)return
+ let el=e.target.closest('.file')
+ p=[e.clientX,e.clientY,el,e.pointerId];files.setPointerCapture(e.pointerId)
+ if(el)beginHold(e,list[+el.dataset.i],project?'ファイル':'プロジェクト',()=>{p=null;layout()})
+}
+files.onpointermove=e=>{trackHold(e);if(p&&p[3]===e.pointerId){if(Math.abs(e.clientX-p[0])>7)expanded=true;layout(e.clientX-p[0],true)}}
+files.onpointercancel=files.onlostpointercapture=e=>{clearHold(e);if(p&&p[3]===e.pointerId){p=null;layout()}}
+files.onpointerup=e=>{clearHold(e);if(!p||p[3]!==e.pointerId)return;let dx=e.clientX-p[0],dy=e.clientY-p[1],el=p[2];p=null
 if(Math.abs(dx)>34){expanded=true;front=Math.max(0,Math.min(len-1,front+(dx<0?1:-1)))}
 else if(Math.hypot(dx,dy)<12){
 if(!el)expanded=false
@@ -670,6 +766,7 @@ function mapMenu(b){
  action('既存ボードを入れ子にする',()=>{sheet('接続先を選択','<small>候補は同じプロジェクト内のボードです。</small>');for(let c of candidates(b))action(c.t,()=>chooseCard(b,c))})
  action('名前・色を変更',()=>{sheet('ボード設定','<input id="bn" value="'+esc(b.t)+'">'+colors());pick(b.c);action('保存',()=>{snap();b.t=$('#bn').value||b.t;b.c=getColor();finishGraph()},true)})
  for(let n of b.n)if(n.child&&!n.lock)action('「'+n.t+'」のリンクを外す',()=>detach(b,n))
+ dangerAction('ボードを削除…',()=>confirmBoardRemoval(b))
 }
 function mapSettings(){sheet('階層マップ','<p>親の〈 〉から子へ線を引き、入口にするカードを選びます。線の名前はそのカード名です。</p>');action('自動整列',()=>{snap();data.filter(b=>b.pid===project.id).forEach(b=>delete b.xy);finishGraph()});action('プロジェクトに戻る',()=>{D.close();showHome()})}
 function mapAdd(){sheet('階層に追加');action('新しい独立ボード',()=>{sheet('新規ボード','<input id="bn" placeholder="ボード名">'+colors());pick(0);action('作成',()=>{snap();let b=file($('#bn').value||'名称未設定',getColor());b.pid=project.id;data.push(b);finishGraph()},true)});for(let n of q.n)action(n.t+' に子を追加',()=>chooseCard(by(n.id)))}
@@ -907,7 +1004,7 @@ function addMenu(){if(q.map)return mapAdd()
  action('人物カード',()=>edit(-1,false,center('新しい人物',[['性格',''],['経歴',''],['秘密','']])))
  action('画像',()=>photo());action('スケッチ',()=>draw())
 }
-function settings(){if(q.map)return mapSettings();sheet('ボード設定');action('JSONを書き出す',()=>exportMenu());action('名前・カラーを変更',()=>newFile(null,true));action('テーマ',themes);action('全体表示',()=>{D.close();fit()});action('使い方',help);action('ファイルへ',()=>{D.close();stack=[];goBack()})}
+function settings(){if(q.map)return mapSettings();sheet('ボード設定');action('JSONを書き出す',()=>exportMenu());action('名前・カラーを変更',()=>newFile(null,true));action('テーマ',themes);action('全体表示',()=>{D.close();fit()});action('使い方',help);action('ファイルへ',()=>{D.close();stack=[];goBack()});dangerAction('ボードを削除…',()=>confirmBoardRemoval(q))}
 function lines(){let s='<svg width="1" height="1" style="position:absolute">',labels=''
 q.e.forEach((e,i)=>{let [a,b]=[e.a,e.b].map(v=>q.n.find(n=>n.id===v)),d=a.x+cw(a)/2<b.x+cw(b)/2?1:-1,A=a.x+(d>0?cw(a):0),B=b.x+(d>0?0:cw(b)),u=a.y+$('#'+a.id).offsetHeight/2,v=b.y+$('#'+b.id).offsetHeight/2,k=d*Math.max(42,Math.abs(B-A)/2)
 s+='<path d="M'+[A,u]+' C'+[A+k,u,B-k,v,B,v]+'" stroke="'+e.col+'" fill="none" stroke-width="3"/><path d="M'+[B,v]+'l'+(-10*d)+' -5v10Z" fill="'+e.col+'"/>'
@@ -927,14 +1024,15 @@ if(target)$('#'+target.id).classList.add('target')
 wire.target=target
 let A=n.x+cw(n),B=n.y+$('#'+n.id).offsetHeight/2,k=Math.max(45,Math.abs(u-A)*.45)
 $('#wire').innerHTML='<path d="M'+[A,B]+' C'+[A+k,B,u-k,v,u,v]+'" stroke="#e3caa4" stroke-width="3" fill="none"/><circle cx="'+u+'" cy="'+v+'" r="6" fill="#e3caa4"/>'}
-function reset(){sizeEnd();stopWire();drag=pinch=null;points.clear()}
+function reset(){clearHold();sizeEnd();stopWire();drag=pinch=null;points.clear()}
 function pair(){let [[a,b],[c,d]]=points.values();return {a:(a+c)/2,b:(b+d)/2,r:Math.hypot(a-c,b-d)}}
-M.onpointerdown=e=>{if(pull||turning)return;let port=e.target.closest('.port'),handle=e.target.closest('.grip');if(!q||(!port&&!handle&&e.target.closest('button')))return;M.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY-66]);if(points.size>1){sizeEnd();stopWire();pinch=pair();drag=null;return}let n=q.n[e.target.closest('.card')?.dataset.i];if(handle)return sizeStart(e,n);if(port&&!q.lock){wire={n,a:e.clientX,b:e.clientY};$('#world').insertAdjacentHTML('beforeend','<svg id="wire" width="1" height="1"></svg>');return}let flow=e.target.closest('.flow.long');drag={n,flow:e.target.closest('b')?null:flow,scroll:flow?.scrollTop,a:e.clientX,b:e.clientY,u:n?n.x:x,v:n?n.y:y}}
-M.onpointermove=e=>{if(!points.has(e.pointerId))return;points.set(e.pointerId,[e.clientX,e.clientY-66]);if(pinch&&points.size===2){let p=pair();zoom(p.r/Math.max(1,pinch.r),pinch.a,pinch.b);x+=p.a-pinch.a;y+=p.b-pinch.b;pinch=p;transform();return}
+M.onpointerdown=e=>{if(pull||turning)return;let port=e.target.closest('.port'),handle=e.target.closest('.grip');if(!q||(!port&&!handle&&e.target.closest('button')))return;M.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY-66]);if(points.size>1){clearHold();sizeEnd();stopWire();pinch=pair();drag=null;return}let n=q.n[e.target.closest('.card')?.dataset.i];if(handle)return sizeStart(e,n);if(port&&!q.lock){wire={n,a:e.clientX,b:e.clientY};$('#world').insertAdjacentHTML('beforeend','<svg id="wire" width="1" height="1"></svg>');return}if(q.map&&n)beginHold(e,by(n.id),'ボード',reset);let flow=e.target.closest('.flow.long');drag={n,flow:e.target.closest('b')?null:flow,scroll:flow?.scrollTop,a:e.clientX,b:e.clientY,u:n?n.x:x,v:n?n.y:y}}
+M.onpointermove=e=>{if(!points.has(e.pointerId))return;trackHold(e,6);points.set(e.pointerId,[e.clientX,e.clientY-66]);if(pinch&&points.size===2){let p=pair();zoom(p.r/Math.max(1,pinch.r),pinch.a,pinch.b);x+=p.a-pinch.a;y+=p.b-pinch.b;pinch=p;transform();return}
 if(sizing)return sizeMove(e);if(wire)return wireMove(e);if(!drag)return;let {n,a,b,u,v}=drag,dx=e.clientX-a,dy=e.clientY-b;if(!drag.m&&Math.hypot(dx,dy)<6)return;if(!drag.m&&drag.flow&&Math.abs(dy)>Math.abs(dx))drag.scrolling=true;if(drag.scrolling){drag.m=true;drag.flow.scrollTop=drag.scroll-dy/z;return}if(n&&n.lock){drag.m=true;return}if(!drag.m&&n)snap();drag.m=true
 if(n){n.x=u+dx/z;n.y=v+dy/z;if(q.map)by(n.id).xy=[n.x,n.y];let el=$('#'+n.id);el.style.left=n.x+'px';el.style.top=n.y+'px';lines()}else{x=u+dx;y=v+dy;transform()}}
 M.onpointerup=e=>{if(!points.has(e.pointerId))return;if(sizing){let {m,n}=sizing;reset();if(!m)appearance(q.n.indexOf(n));return}if(wire){let {m,n,target}=wire;reset();if(!m)connect(q.n.indexOf(n));else if(target){link=n;connect(q.n.indexOf(target))}else toast('相手のカードの上で離してください');return}let p=drag;reset();if(p&&!p.m){if(p.n){let i=q.n.indexOf(p.n);link?connect(i):edit(i)}else{link=null;render()}}else save()}
 M.onpointercancel=reset
+M.onlostpointercapture=e=>{if(e.target===M&&points.has(e.pointerId))reset()}
 M.onwheel=e=>{if(q){e.preventDefault();let f=e.target.closest('.flow.long');if(f&&!e.ctrlKey){f.scrollTop+=e.deltaY/z;return}zoom(Math.exp(-e.deltaY*.002),e.clientX,e.clientY-66)}}
 function sheet(t,s=''){D.innerHTML='<div class="row"><strong>'+esc(t)+'</strong>'+btn('閉じる','D.close()')+'</div>'+s;D.showModal();D.scrollTop=0}
 function action(t,f,primary=false){let b=document.createElement('button');b.className=primary?'primary':'item';b.textContent=t;b.onclick=f;D.append(b)}
@@ -997,7 +1095,7 @@ else if(stroke)mark(pos(e))}
 pad.onpointerup=pad.onpointercancel=e=>{pts.delete(e.pointerId);stroke=null;if(!pts.size)gesture=null}
 pad.onwheel=e=>{e.preventDefault();let [a,b]=pos(e),ns=Math.max(.08,Math.min(6,s*Math.exp(-e.deltaY*.002)));X=a-(a-X)*ns/s;Y=b-(b-Y)*ns/s;s=ns;paint()}
 action('ボードに反映',()=>{if(ready)image(n,'ラフスケッチ',p.toDataURL())},true)}
-function help(){sheet('NEXUS Board ｜ 第一版','<p>右上のスライダーから全体設定を開き、フォント、演出、JSONの読み込みと書き出しを選べます。</p><p>左上の名前タブを下に引くと、ボードからファイル一覧へ、ファイル一覧からプロジェクト一覧へ戻ります。子ボードで一つ上の階層に戻るには「‹」を押してください。</p><p>プロジェクトを削除するには、対象を開き、ボード一覧の右上の「⋯」から「プロジェクトを削除…」を選びます。</p><p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
+function help(){sheet('NEXUS Board ｜ 第一版','<p>右上のスライダーから全体設定を開き、フォント、演出、JSONの読み込みと書き出しを選べます。</p><p>左上の名前タブを下に引くと、ボードからファイル一覧へ、ファイル一覧からプロジェクト一覧へ戻ります。子ボードで一つ上の階層に戻るには「‹」を押してください。</p><p>プロジェクト・ファイルの表紙、左上の名前タブ、階層マップ上のボードを長押しすると、名前の変更と削除を選べます。親ボードだけを削除すると、子ボードはファイル一覧に残ります。</p><p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
 window.onresize=()=>{if(q&&!D.open)fit();else $('#files')?.relayout?.()}
 showHome()
 </script></html>
