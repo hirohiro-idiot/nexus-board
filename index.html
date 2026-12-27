@@ -311,6 +311,7 @@ body #canvas.folio .card.target{filter:drop-shadow(0 0 6px var(--gold))}
 .indexNames{width:78%;display:grid;gap:clamp(3px,1.5dvh,14px);color:#26344e;text-align:left;font-size:clamp(10px,1.6dvh,16px);font-weight:600}
 .indexNames div{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .indexNames div:before{content:"";display:inline-block;background:var(--swatch);border-radius:3px;width:1.35em;height:1em;margin-right:.75em;vertical-align:middle;clip-path:polygon(0 0,40% 0,52% 18%,100% 18%,100% 100%,0 100%)}
+body dialog button.item.danger{background:#ad2738;color:#fff;text-align:center;margin-top:16px;font-weight:600;min-height:46px}
 </style><header></header><main></main><footer></footer><div id="notice" hidden></div><dialog></dialog><input type=file accept="image/*" hidden id="upload">
 <script>
 const $=s=>document.querySelector(s),H=$('header'),M=$('main'),F=$('footer'),D=$('dialog'),C=['#b9d5fc','#c9e7d9','#f5d5b6','#d8cef5','#f3cbd8','#f5e6aa'],id=()=> 'n'+Math.random().toString(36).slice(2),esc=t=>String(t).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -392,7 +393,30 @@ function projectForm(p){
 sheet(p?'プロジェクト設定':'新規プロジェクト','<input id="title" placeholder="プロジェクト名" value="'+esc(p?.t||'')+'">'+colors());pick(p?.c??7)
 action(p?'保存':'作成',()=>{let t=$('#title').value.trim()||'名称未設定',c=getColor()
 if(p)Object.assign(p,{t,c});else{project={id:id(),t,c};projects.unshift(project);front=0;expanded=false}
-done()},true)}
+done()},true)
+if(p)dangerAction('プロジェクトを削除…',()=>confirmRemoval(p))
+}
+function dangerAction(label,handler){
+ const b=document.createElement('button')
+ b.className='item danger';b.textContent=label;b.onclick=handler;D.append(b)
+}
+function confirmRemoval(p){
+ if(!p||p!==project||!projects.includes(p))return
+ const boards=data.filter(b=>b.pid===p.id)
+ const count=boards.reduce((sum,b)=>sum+b.n.length,0)
+ sheet('プロジェクトを削除しますか？','<h3 style="overflow-wrap:anywhere">'+esc(p.t)+'</h3><p>'+boards.length+' ボード（子ボードを含む）　'+count+' カード</p><p>このプロジェクトの画像・スケッチ・接続もすべて削除します。この操作は取り消せません。</p>')
+ action('削除前にJSONを書き出す',()=>exportMenu(p))
+ action('キャンセル',()=>D.close())
+ dangerAction('完全に削除',()=>removeProject(p))
+}
+function removeProject(p){
+ if(!p||p!==project||!projects.includes(p))return
+ const next={projects:projects.filter(v=>v!==p),boards:data.filter(b=>b.pid!==p.id)}
+ try{localStorage.setItem(key,JSON.stringify(next))}
+ catch{sheet('削除できませんでした','<p>保存できなかったため、プロジェクトは変更していません。</p>');return}
+ projects=next.projects;data=next.boards;historyList=[]
+ D.close();projectHome();toast('プロジェクトを削除しました')
+}
 function projectHome(){project=null;expanded=false;front=0;showHome()}
 function roots(){return data.filter(b=>b.pid===project.id&&!b.parent)}
 function showHome(){H.className='';q=null;theme();
@@ -402,7 +426,7 @@ H.innerHTML=(project?btn('‹','projectHome()'):'<span class="logo"><svg viewBox
 M.innerHTML='<h1>'+esc(project?project.t:'プロジェクト')+'</h1><small class="sub"></small><div id="files"></div><div id="dots"></div>'
 F.innerHTML='<small></small>'+btn('＋',project?'newFile()':'projectForm()','fab')
 decorate();let files=$('#files')
-if(!len){files.innerHTML=btn('＋ 最初のボードを作成','newFile()','primary');files.firstChild.style.width='220px';return}
+if(!len){files.innerHTML=project?btn('＋ 最初のボードを作成','newFile()','primary'):btn('＋ プロジェクトを作成','projectForm()','primary');files.firstChild.style.width='220px';return}
 files.innerHTML=list.map((b,i)=>{
 let children=project?[]:data.filter(v=>v.pid===b.id),cover=project?b:children.find(c=>!c.parent),layers=children.slice(1,10).reverse().map((v,j,a)=>'<i class="layer" style="--layer:'+tone(v.c)+';transform:translate('+(a.length-j)*-3+'px,'+(a.length-j)*-6+'px)"></i>').join('')
 return '<div class="file" data-i="'+i+'" style="--fg:'+ink(b.c)+';--c:'+tone(b.c)+'">'+layers+'<div class="tab">'+esc(b.t)+'</div><div class="paper"><div class="preview">'+(!project&&children.length&&children.every(v=>!v.n.length)?'<div class="indexNames">'+children.slice(0,3).map(v=>'<div style="--swatch:'+tone(v.c)+'">'+esc(v.t)+'</div>').join('')+'</div>':cover?mini(cover):'')+'</div><small>'+(project?b.n.length+' カード':children.length+' ボード')+'　↗</small></div></div>'}).join('')
@@ -644,9 +668,9 @@ function review(p){
  })}
 }
 function exportMenu(p=project){
- if(!p){sheet('プロジェクトを選択');for(let item of projects)action(item.t,()=>exportMenu(item));return}
+ if(!p&&!projects.length)return sheet('JSONを書き出す','<p>書き出せるプロジェクトがありません。</p>');if(!p){sheet('プロジェクトを選択');for(let item of projects)action(item.t,()=>exportMenu(item));return}
  let boards=data.filter(b=>b.pid===p.id),cards=boards.flatMap(b=>b.n)
- sheet('JSONを書き出す','<section class="prefs"><h3>'+esc(p.t)+'</h3><p>'+boards.length+' ボード　'+cards.length+' カード　'+cards.filter(n=>n.img).length+' 画像・スケッチ</p><small>子ボードやメモ、未公開の設定も含みます。共有前に内容を確認してください。</small><h3>チャットで検討</h3><p>カードの本文、項目、親子関係、接続先を名前付きで整理。画像本体は除外します。</p><div id="reviewOut"></div><h3>全データを保管</h3><p>このプロジェクトの画像・スケッチ、配置やサイズを含めます。読み込み機能は未対応です。</p><div id="fullOut"></div></section>')
+ sheet('JSONを書き出す','<section class="prefs"><h3>'+esc(p.t)+'</h3><p>'+boards.length+' ボード　'+cards.length+' カード　'+cards.filter(n=>n.img).length+' 画像・スケッチ</p><small>子ボードやメモ、未公開の設定も含みます。共有前に内容を確認してください。</small><h3>チャットで検討</h3><p>カードの本文、項目、親子関係、接続先を名前付きで整理。画像本体は除外します。</p><div id="reviewOut"></div><h3>全データを保管</h3><p>このプロジェクトの画像・スケッチ、配置やサイズを含めます。全体設定から新規プロジェクトとして読み込めます。</p><div id="fullOut"></div></section>')
  function offer(target,mode,obj){
  let blob=new Blob([JSON.stringify(obj,null,2)],{type:'application/json;charset=utf-8'})
  let name=(p.t.replace(/[^\p{L}\p{N} _-]/gu,'_').trim().slice(0,65)||'NEXUS')+'_'+mode+'.json'
@@ -846,7 +870,7 @@ else if(stroke)mark(pos(e))}
 pad.onpointerup=pad.onpointercancel=e=>{pts.delete(e.pointerId);stroke=null;if(!pts.size)gesture=null}
 pad.onwheel=e=>{e.preventDefault();let [a,b]=pos(e),ns=Math.max(.08,Math.min(6,s*Math.exp(-e.deltaY*.002)));X=a-(a-X)*ns/s;Y=b-(b-Y)*ns/s;s=ns;paint()}
 action('ボードに反映',()=>{if(ready)image(n,'ラフスケッチ',p.toDataURL())},true)}
-function help(){sheet('NEXUS Board ｜ 第一版','<p>右上のスライダーから全体設定を開き、フォント、演出、JSONの読み込みと書き出しを選べます。</p><p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
+function help(){sheet('NEXUS Board ｜ 第一版','<p>右上のスライダーから全体設定を開き、フォント、演出、JSONの読み込みと書き出しを選べます。</p><p>プロジェクトを削除するには、対象を開き、ボード一覧の右上の「⋯」から「プロジェクトを削除…」を選びます。</p><p>プロジェクトやファイルの束をタップして広げ、左右にスライド。階層マップで親から子へ線を引き、入口カードを選んでください。各カードの⋯から固定できます。</p><p>カード右下の斜線をドラッグすると縦横を変更できます。タップで形を選択。長い本文は上下にスクロール、見出しで移動できます。</p><p>背景をドラッグして移動、二本指で拡大縮小。カードをドラッグして配置し、タップして編集します。</p><p>カード右側の〈〉から相手まで線を引くか、〈〉と相手を順にタップすると接続できます。線の名前を押すと再編集できます。</p><p>保存先はこのブラウザのみです。端末間の同期はありません。画像が多いと容量を超えるため、大切な原稿は別途保管してください。</p>')}
 window.onresize=()=>{if(q&&!D.open)fit();else $('#files')?.relayout?.()}
 showHome()
 </script></html>
